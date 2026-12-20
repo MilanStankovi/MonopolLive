@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: monopol-postgres
+    environment:
+      POSTGRES_USER: monopol
+      POSTGRES_PASSWORD: monopol
+      POSTGRES_DB: monopollive
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: monopol-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: monopol
+      RABBITMQ_DEFAULT_PASS: monopol
+    ports:
+      - "5672:5672"     # AMQP - Game Server i Persistence Worker
+      - "15672:15672"   # web konzola
+      - "15674:15674"   # Web STOMP - Angular klijenti
+    command: >
+      sh -c "rabbitmq-plugins enable --offline rabbitmq_web_stomp && rabbitmq-server"
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  rabbitdata:

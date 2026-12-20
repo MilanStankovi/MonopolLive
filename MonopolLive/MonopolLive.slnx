@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MonopolLive.Application/MonopolLive.Application.csproj" />
+    <Project Path="src/MonopolLive.Domain/MonopolLive.Domain.csproj" />
+    <Project Path="src/MonopolLive.Infrastructure/MonopolLive.Infrastructure.csproj" />
+    <Project Path="src/MonopolLive.PersistenceWorker/MonopolLive.PersistenceWorker.csproj" />
+    <Project Path="src/MonopolLive.Server/MonopolLive.Server.csproj" />
+  </Folder>
+</Solution>
