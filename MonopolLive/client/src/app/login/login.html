@@ -1,0 +1,39 @@
+<main>
+  <h1>Monopol Live</h1>
+
+  <form #form="ngForm" (ngSubmit)="submit()">
+    <h2>{{ isRegistration() ? 'Registracija' : 'Prijava' }}</h2>
+
+    <label>
+      Korisničko ime
+      <input name="userName" [(ngModel)]="userName" required minlength="3" maxlength="20" autocomplete="username" />
+    </label>
+
+    @if (isRegistration()) {
+      <label>
+        Email
+        <input name="email" type="email" [(ngModel)]="email" required email autocomplete="email" />
+      </label>
+    }
+
+    <label>
+      Lozinka
+      <input name="password" type="password" [(ngModel)]="password" required minlength="6"
+        [autocomplete]="isRegistration() ? 'new-password' : 'current-password'" />
+    </label>
+
+    @if (isRegistration()) {
+      <p class="hint">Ime mora imati bar 3 znaka, a lozinka bar 6.</p>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid">
+      {{ isRegistration() ? 'Registruj se' : 'Prijavi se' }}
+    </button>
+    <button type="button" class="link" (click)="toggle()">
+      {{ isRegistration() ? 'Već imam nalog' : 'Napravi nalog' }}
+    </button>
+  </form>
+</main>
