@@ -53,6 +53,23 @@ public class Player
         JailTurns = 0;
     }
 
+    public void StayInJail() => JailTurns++;
+
+    public void LeaveJail()
+    {
+        InJail = false;
+        JailTurns = 0;
+    }
+
+    public void UseJailCard()
+    {
+        if (JailCards == 0)
+            throw new DomainException("Nemaš kartu za izlazak iz zatvora.");
+
+        JailCards--;
+        LeaveJail();
+    }
+
     private static void EnsureNotNegative(int value)
     {
         if (value < 0)

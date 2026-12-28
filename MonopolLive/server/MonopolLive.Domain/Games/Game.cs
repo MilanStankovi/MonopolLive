@@ -7,6 +7,8 @@ public class Game
 {
     private readonly List<Player> _players = [];
     private const int StartBonus = 200;
+    private const int Bail = 50;
+    private const int MaxJailTurns = 3;
     private readonly List<GameEvent> _events = [];
     public Guid Id { get; } = Guid.NewGuid();
     public GameStatus Status { get; private set; } = GameStatus.Lobby;
@@ -14,6 +16,7 @@ public class Game
     public int StartCash { get; }
     public Board Board { get; }
     public int LastRoll { get; private set; }
+    public int DoublesCount { get; private set; }
     public int CurrentPlayerIndex { get; private set; }
     public Player CurrentPlayer => _players[CurrentPlayerIndex];
     public ITurnState TurnState { get; private set; } = new WaitingForStart();
@@ -76,31 +79,107 @@ public class Game
 
     internal void PlayRoll(int die1, int die2)
     {
-        var player = CurrentPlayer;
+        var isDouble = die1 == die2;
         LastRoll = die1 + die2;
+        Raise("DiceRolled", new { die1, die2 });
 
+        if (CurrentPlayer.InJail)
+        {
+            RollInJail(isDouble);
+            return;
+        }
+
+        DoublesCount = isDouble ? DoublesCount + 1 : 0;
+        if (DoublesCount == 3)
+        {
+            SendToJail();
+            return;
+        }
+
+        MoveCurrentPlayer();
+    }
+
+    private void RollInJail(bool isDouble)
+    {
+        if (!isDouble)
+        {
+            CurrentPlayer.StayInJail();
+            if (CurrentPlayer.JailTurns < MaxJailTurns)
+            {
+                TurnState = new TurnFinished();
+                return;
+            }
+            CurrentPlayer.Pay(Bail);
+        }
+
+        CurrentPlayer.LeaveJail();
+        Raise("LeftJail", new { CurrentPlayer.Cash });
+        MoveCurrentPlayer();
+    }
+
+    private void MoveCurrentPlayer()
+    {
+        var player = CurrentPlayer;
         if (player.Move(LastRoll))
             player.Receive(StartBonus);
-        Raise("DiceRolled", new { die1, die2, player.Position });
+        Raise("PlayerMoved", new { player.Position, player.Cash });
 
         var space = Board.Spaces[player.Position];
         space.OnLand(player, this);
 
-        TurnState = space is OwnableSpace { OwnerId: null }
-            ? new AwaitingDecision()
-            : new TurnFinished();
+        if (player.InJail)
+            SendToJail();
+        else if (space is OwnableSpace { OwnerId: null })
+            TurnState = new AwaitingDecision();
+        else
+            ContinueTurn();
     }
 
-    internal void BuyCurrentSpace()
+    private void ContinueTurn() =>
+        TurnState = DoublesCount > 0 ? new AwaitingRoll() : new TurnFinished();
+
+    private void SendToJail()
+    {
+        CurrentPlayer.GoToJail();
+        DoublesCount = 0;
+        TurnState = new TurnFinished();
+        Raise("WentToJail");
+    }
+
+    internal void PayBail()
+    {
+        CurrentPlayer.Pay(Bail);
+        CurrentPlayer.LeaveJail();
+        TurnState = new AwaitingRoll();
+        Raise("LeftJail", new { CurrentPlayer.Cash });
+    }
+
+    internal void UseJailCard()
+    {
+        CurrentPlayer.UseJailCard();
+        TurnState = new AwaitingRoll();
+        Raise("LeftJail", new { CurrentPlayer.Cash });
+    }
+
+
+internal void BuyCurrentSpace()
     {
         var space = (OwnableSpace)Board.Spaces[CurrentPlayer.Position];
         space.Buy(CurrentPlayer);
-        TurnState = new TurnFinished();
         Raise("PropertyBought", new { space.Index, space.Price, CurrentPlayer.Cash });
+        ContinueTurn();
     }
 
-    internal void EndTurn()
+internal void EndTurn()
     {
+        // Nije kupio polje, ali posle duplog broja ima jos jedno bacanje
+        if (TurnState is AwaitingDecision && DoublesCount > 0)
+        {
+            TurnState = new AwaitingRoll();
+            Raise("PurchaseDeclined");
+            return;
+        }
+
         for (var i = 1; i <= _players.Count; i++)
         {
             var next = (CurrentPlayerIndex + i) % _players.Count;
@@ -111,7 +190,8 @@ public class Game
             break;
         }
 
-        TurnState = new AwaitingRoll();
+        DoublesCount = 0;
+        TurnState = CurrentPlayer.InJail ? new InJailState() : new AwaitingRoll();
         Raise("TurnChanged");
     }
 
