@@ -5,7 +5,8 @@ namespace MonopolLive.Domain.Factories;
 
 public class ClassicBoardFactory : IBoardFactory
 {
-    public Board CreateBoard() => new(
+    public string BoardType => "Classic";
+    public Board CreateBoard() => new(BoardType,
     [
         new NeutralSpace(0, "Start"),
         new PropertySpace(1, "Mediterranean Avenue", 60, "Brown", 50, [2, 10, 30, 90, 160, 250]),

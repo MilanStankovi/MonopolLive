@@ -16,7 +16,7 @@ public class Game
     private readonly List<Spectator> _spectators = [];
     private readonly List<GameEvent> _events = [];
  
-    public Guid Id { get; } = Guid.NewGuid();
+    public Guid Id { get; private set; } = Guid.NewGuid();
     public GameStatus Status { get; private set; } = GameStatus.Lobby;
     public int MaxPlayers { get; }
     public int StartCash { get; }
@@ -35,7 +35,7 @@ public class Game
     public IReadOnlyList<Player> Players => _players;
     public IReadOnlyList<Spectator> Spectators => _spectators;
  
-    
+    // Partija se pauzira kad je prisutno manje od dva igrača.
     public bool IsPaused =>
         Status == GameStatus.InProgress && _players.Count(p => !p.IsBankrupt && !p.IsAway) < 2;
  
@@ -52,6 +52,28 @@ public class Game
         Decks = decks;
     }
  
+    // Obnavlja partiju iz sačuvanog stanja.
+    public static Game Restore(GameData data, Board board, IReadOnlyList<CardDeck> decks)
+    {
+        var game = new Game(data.MaxPlayers, data.StartCash, board, decks)
+        {
+            Id = data.Id,
+            Status = data.Status,
+            CurrentPlayerIndex = data.CurrentPlayerIndex,
+            TurnState = data.TurnState,
+            LastRoll = data.LastRoll,
+            DoublesCount = data.DoublesCount,
+            PendingDebt = data.PendingDebt,
+            ActiveTrade = data.ActiveTrade,
+            WinnerId = data.WinnerId,
+            Version = data.Version,
+            Sequence = data.Sequence
+        };
+        game._players.AddRange(data.Players);
+        game._spectators.AddRange(data.Spectators);
+        return game;
+    }
+ 
     public void AddPlayer(Guid userId)
     {
         if (Status != GameStatus.Lobby)
@@ -65,7 +87,7 @@ public class Game
         RemoveSpectator(userId);
     }
  
-    
+    // Izlazak pre početka partije. Ako ode domaćin, to postaje sledeći igrač.
     public void RemovePlayer(Guid userId)
     {
         if (Status != GameStatus.Lobby)
@@ -93,7 +115,7 @@ public class Game
         if (GetPlayer(command.PlayerId).IsBankrupt)
             throw new DomainException("Ispao si iz igre.");
  
-        
+        // Npr. predaja i odgovor na trgovinu su dozvoljeni i kad igrač nije na potezu.
         if (command.AllowedOutOfTurn)
         {
             if (Status != GameStatus.InProgress)
@@ -181,7 +203,7 @@ public class Game
  
         Board.Spaces[player.Position].OnLand(player, this);
  
-        
+        // Dug ili bankrot su već odredili sledeću fazu.
         if (PendingDebt is not null || player.IsBankrupt)
             return;
  
@@ -201,7 +223,7 @@ public class Game
         Raise("CardApplied", new { player.Cash, player.JailCards });
     }
  
-    
+    // Karta šalje igrača na određeno polje, pa važe i pravila tog polja.
     internal void MoveTo(Player player, int target)
     {
         if (player.MoveTo(target))
@@ -219,7 +241,7 @@ public class Game
         Raise("WentToJail");
     }
  
-    
+    // Posle duplog broja igrač baca ponovo.
     private void ContinueTurn() =>
         TurnState = DoublesCount > 0 ? new AwaitingRoll() : new TurnFinished();
  
@@ -248,7 +270,7 @@ public class Game
  
     internal void EndTurn()
     {
-        
+        // Nije kupio polje, ali posle duplog broja ima još jedno bacanje.
         if (TurnState is AwaitingDecision && DoublesCount > 0)
         {
             TurnState = new AwaitingRoll();
@@ -332,7 +354,7 @@ public class Game
         TrySettleDebt();
     }
  
-    
+    // Čim igrač skupi dovoljno novca, dug se plaća i potez se nastavlja.
     private void TrySettleDebt()
     {
         if (PendingDebt is not { } debt || CurrentPlayer.Cash < debt.Amount)
@@ -371,7 +393,7 @@ public class Game
             if (PendingDebt is not null)
                 throw new DomainException("Sačekaj da igrač plati dug.");
  
-            
+            // Stanje se možda promenilo od slanja ponude, pa proveravamo ponovo.
             offer.Validate(this);
             offer.Apply(this);
         }
@@ -394,7 +416,7 @@ public class Game
         if (player != CurrentPlayer)
             return;
  
-        
+        // Izlaskom ne može da se izbegne dug.
         if (PendingDebt is not null)
             GoBankrupt(player, PendingDebt.CreditorId);
         else
@@ -410,7 +432,7 @@ public class Game
         player.SetAway(false);
         Raise("PlayerReturned", new { player.UserId });
  
-        if (CurrentPlayer.IsAway)
+        if (CurrentPlayer.IsAway || CurrentPlayer.IsBankrupt)
             NextPlayer();
     }
  
@@ -443,6 +465,8 @@ public class Game
         {
             Status = GameStatus.Finished;
             WinnerId = active[0].UserId;
+            PendingDebt = null;
+            ActiveTrade = null;
             TurnState = new GameOver();
             Raise("GameFinished", new { WinnerId });
         }
@@ -452,7 +476,7 @@ public class Game
         }
     }
  
-    
+    // Banka (null) i igrač koji je ispao ne primaju novac.
     private Player? FindCreditor(Guid? id) =>
         _players.FirstOrDefault(p => p.UserId == id && !p.IsBankrupt);
  

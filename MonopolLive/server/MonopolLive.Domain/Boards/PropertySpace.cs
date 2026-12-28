@@ -51,7 +51,8 @@ public class PropertySpace(int index, string name, int price, string colorGroup,
         player.Receive(HouseSellPrice);
     }
 
-    // Kod bankrota: uklanja sve kuce i vraca njihovu vrednost.
+    public void RestoreHouses(int houses) => Houses = houses;
+    
     public int RemoveAllHouses()
     {
         var value = Houses * HouseSellPrice;

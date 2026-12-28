@@ -48,6 +48,12 @@ public abstract class OwnableSpace(int index, string name, int price) : Space(in
             IsMortgaged = false;
     }
 
+    public void Restore(Guid? ownerId, bool isMortgaged)
+    {
+        OwnerId = ownerId;
+        IsMortgaged = isMortgaged;
+    }
+
     public override void OnLand(Player player, Game game)
     {
         if (OwnerId is null || OwnerId == player.UserId || IsMortgaged)

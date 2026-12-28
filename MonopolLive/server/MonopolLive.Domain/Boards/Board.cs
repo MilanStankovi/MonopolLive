@@ -5,13 +5,15 @@ public class Board
     public const int Size = 40;
     public const int JailPosition = 10;
 
+    public string Type { get; }
     public IReadOnlyList<Space> Spaces { get; }
 
-    public Board(IReadOnlyList<Space> spaces)
+    public Board(string type, IReadOnlyList<Space> spaces)
     {
         if (spaces.Count != Size)
-            throw new DomainException("Tabla mora imati tačno 40 polja.");
+            throw new DomainException("Tabla mora imati 40 polja.");
 
+        Type = type;
         Spaces = spaces;
     }
 
