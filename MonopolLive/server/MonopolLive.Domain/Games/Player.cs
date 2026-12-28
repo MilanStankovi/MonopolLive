@@ -43,6 +43,15 @@ public class Player
         return target >= Board.Size;
     }
 
+    public bool MoveTo(int target)
+    {
+        var passedStart = target < Position;
+        Position = target;
+        return passedStart;
+    }
+
+    public void AddJailCard() => JailCards++;
+
     public void SetAway(bool isAway) => IsAway = isAway;
 
 

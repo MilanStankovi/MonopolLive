@@ -9,6 +9,6 @@ public class CardSpace(int index, string name, DeckType deckType) : Space(index,
 
     public override void OnLand(Player player, Game game)
     {
-        // TODO: izvuci kartu iz špila
+                game.DrawCard(player, DeckType);
     }
 }

@@ -51,4 +51,33 @@ public class ClassicBoardFactory : IBoardFactory
         new TaxSpace(38, "Porez na luksuz", 100),
         new PropertySpace(39, "Boardwalk", 400, "DarkBlue", 200, [50, 200, 600, 1400, 1700, 2000])
     ]);
+
+    public IReadOnlyList<CardDeck> CreateDecks() =>
+    [
+        CreateDeck(DeckType.Chance,
+            new MoveToCard("CH1", "Idi na Start i primi 200.", 0),
+            new MoveToCard("CH2", "Idi na Illinois Avenue.", 24),
+            new MoveToCard("CH3", "Idi na St. Charles Place.", 11),
+            new MoveToCard("CH4", "Idi na Reading Railroad.", 5),
+            new GoToJailCard("CH5", "Idi pravo u zatvor."),
+            new JailFreeCard("CH6", "Izađi iz zatvora besplatno."),
+            new MoneyCard("CH7", "Banka ti isplaćuje dividendu od 50.", 50),
+            new MoneyCard("CH8", "Kazna za brzu vožnju: plati 15.", -15)),
+
+        CreateDeck(DeckType.CommunityChest,
+            new MoveToCard("CC1", "Idi na Start i primi 200.", 0),
+            new MoneyCard("CC2", "Greška banke u tvoju korist: primi 200.", 200),
+            new MoneyCard("CC3", "Troškovi lekara: plati 50.", -50),
+            new MoneyCard("CC4", "Povraćaj poreza: primi 20.", 20),
+            new MoneyCard("CC5", "Nasledio si 100.", 100),
+            new MoneyCard("CC6", "Školarina: plati 50.", -50),
+            new GoToJailCard("CC7", "Idi pravo u zatvor."),
+            new JailFreeCard("CC8", "Izađi iz zatvora besplatno."))
+    ];
+
+    private static CardDeck CreateDeck(DeckType deckType, params Card[] cards)
+    {
+        Random.Shared.Shuffle(cards);
+        return new CardDeck(deckType, cards);
+    }
 }

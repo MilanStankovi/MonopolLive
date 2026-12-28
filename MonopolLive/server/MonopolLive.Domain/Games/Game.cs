@@ -1,4 +1,5 @@
 using MonopolLive.Domain.Boards;
+using MonopolLive.Domain.Cards;
 using MonopolLive.Domain.Commands;
 using MonopolLive.Domain.Events;
 using MonopolLive.Domain.States;
@@ -19,6 +20,7 @@ public class Game
     public int MaxPlayers { get; }
     public int StartCash { get; }
     public Board Board { get; }
+    public IReadOnlyList<CardDeck> Decks { get; }
     public int LastRoll { get; private set; }
     public Debt? PendingDebt { get; private set; }
     public Guid? WinnerId { get; private set; }
@@ -30,7 +32,7 @@ public class Game
     public long Sequence { get; private set; }
     public IReadOnlyList<Player> Players => _players;
  
-    public Game(int maxPlayers, int startCash, Board board)
+    public Game(int maxPlayers, int startCash, Board board, IReadOnlyList<CardDeck> decks)
     {
         if (maxPlayers < 2 || maxPlayers > 6)
             throw new DomainException("Partija mora imati od 2 do 6 igrača.");
@@ -40,6 +42,7 @@ public class Game
         MaxPlayers = maxPlayers;
         StartCash = startCash;
         Board = board;
+        Decks = decks;
     }
  
     public void AddPlayer(Guid userId)
@@ -147,8 +150,7 @@ public class Game
             player.Receive(StartBonus);
         Raise("PlayerMoved", new { player.Position, player.Cash });
  
-        var space = Board.Spaces[player.Position];
-        space.OnLand(player, this);
+        Board.Spaces[player.Position].OnLand(player, this);
  
         
         if (PendingDebt is not null || player.IsBankrupt)
@@ -156,10 +158,28 @@ public class Game
  
         if (player.InJail)
             SendToJail();
-        else if (space is OwnableSpace { OwnerId: null })
+        else if (Board.Spaces[player.Position] is OwnableSpace { OwnerId: null })
             TurnState = new AwaitingDecision();
         else
             ContinueTurn();
+    }
+ 
+    internal void DrawCard(Player player, DeckType deckType)
+    {
+        var card = Decks.First(d => d.DeckType == deckType).Draw();
+        Raise("CardDrawn", new { deckType, card.Code, card.Text });
+        card.Apply(player, this);
+        Raise("CardApplied", new { player.Cash, player.JailCards });
+    }
+ 
+    
+    internal void MoveTo(Player player, int target)
+    {
+        if (player.MoveTo(target))
+            player.Receive(StartBonus);
+        Raise("PlayerMoved", new { player.Position, player.Cash });
+ 
+        Board.Spaces[target].OnLand(player, this);
     }
  
     private void SendToJail()
