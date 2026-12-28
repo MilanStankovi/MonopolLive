@@ -13,6 +13,7 @@ public class Game
     private const int MaxJailTurns = 3;
  
     private readonly List<Player> _players = [];
+    private readonly List<Spectator> _spectators = [];
     private readonly List<GameEvent> _events = [];
  
     public Guid Id { get; } = Guid.NewGuid();
@@ -32,6 +33,11 @@ public class Game
     public long Version { get; private set; }
     public long Sequence { get; private set; }
     public IReadOnlyList<Player> Players => _players;
+    public IReadOnlyList<Spectator> Spectators => _spectators;
+ 
+    
+    public bool IsPaused =>
+        Status == GameStatus.InProgress && _players.Count(p => !p.IsBankrupt && !p.IsAway) < 2;
  
     public Game(int maxPlayers, int startCash, Board board, IReadOnlyList<CardDeck> decks)
     {
@@ -56,7 +62,27 @@ public class Game
             throw new DomainException("Igrač je već u partiji.");
  
         _players.Add(new Player(userId, StartCash));
+        RemoveSpectator(userId);
     }
+ 
+    
+    public void RemovePlayer(Guid userId)
+    {
+        if (Status != GameStatus.Lobby)
+            throw new DomainException("Partija je već počela.");
+ 
+        _players.Remove(GetPlayer(userId));
+    }
+ 
+    public void AddSpectator(Guid userId)
+    {
+        if (_players.Any(p => p.UserId == userId) || _spectators.Any(s => s.UserId == userId))
+            throw new DomainException("Korisnik je već u partiji.");
+ 
+        _spectators.Add(new Spectator(userId));
+    }
+ 
+    public void RemoveSpectator(Guid userId) => _spectators.RemoveAll(s => s.UserId == userId);
  
     public Player GetPlayer(Guid userId) =>
         _players.FirstOrDefault(p => p.UserId == userId)
@@ -75,6 +101,8 @@ public class Game
         }
         else
         {
+            if (IsPaused)
+                throw new DomainException("Partija je pauzirana dok se igrači ne vrate.");
             if (Status == GameStatus.InProgress && CurrentPlayer.UserId != command.PlayerId)
                 throw new DomainException("Nisi na potezu.");
             if (!TurnState.Allows(command))
@@ -350,6 +378,40 @@ public class Game
  
         ActiveTrade = null;
         Raise(accept ? "TradeAccepted" : "TradeRejected", offer);
+    }
+ 
+    internal void Leave(Guid playerId)
+    {
+        var player = GetPlayer(playerId);
+        if (player.IsAway)
+            throw new DomainException("Igrač je već odsutan.");
+ 
+        player.SetAway(true);
+        Raise("PlayerLeft", new { player.UserId });
+ 
+        if (ActiveTrade?.ToPlayer == playerId)
+            ActiveTrade = null;
+        if (player != CurrentPlayer)
+            return;
+ 
+        
+        if (PendingDebt is not null)
+            GoBankrupt(player, PendingDebt.CreditorId);
+        else
+            NextPlayer();
+    }
+ 
+    internal void Return(Guid playerId)
+    {
+        var player = GetPlayer(playerId);
+        if (!player.IsAway)
+            throw new DomainException("Igrač je već prisutan.");
+ 
+        player.SetAway(false);
+        Raise("PlayerReturned", new { player.UserId });
+ 
+        if (CurrentPlayer.IsAway)
+            NextPlayer();
     }
  
     internal void Surrender(Guid playerId)

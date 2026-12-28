@@ -1,0 +1,9 @@
+using MonopolLive.Domain.Users;
+
+namespace MonopolLive.Domain.Repositories;
+
+public interface IUserRepository
+{
+    Task<User?> GetByNameAsync(string userName);
+    Task AddAsync(User user);
+}
