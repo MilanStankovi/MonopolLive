@@ -8,6 +8,6 @@ public class TaxSpace(int index, string name, int amount) : Space(index, name)
 
     public override void OnLand(Player player, Game game)
     {
-        player.Pay(Amount);
+                game.Charge(player, Amount, null);
     }
 }

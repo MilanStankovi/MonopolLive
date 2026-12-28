@@ -7,6 +7,8 @@ public abstract class OwnableSpace(int index, string name, int price) : Space(in
     public int Price { get; } = price;
     public Guid? OwnerId { get; private set; }
     public bool IsMortgaged { get; private set; }
+    public int MortgageValue => Price / 2;
+    public int UnmortgageCost => (MortgageValue * 11 + 9) / 10;
 
     public abstract int CalculateRent(Game game);
 
@@ -19,13 +21,44 @@ public abstract class OwnableSpace(int index, string name, int price) : Space(in
         OwnerId = player.UserId;
     }
 
+        public virtual void Mortgage(Player player)
+    {
+        EnsureOwner(player);
+        if (IsMortgaged)
+            throw new DomainException("Polje je već pod hipotekom.");
+
+        IsMortgaged = true;
+        player.Receive(MortgageValue);
+    }
+
+    public void Unmortgage(Player player)
+    {
+        EnsureOwner(player);
+        if (!IsMortgaged)
+            throw new DomainException("Polje nije pod hipotekom.");
+
+        player.Pay(UnmortgageCost);
+        IsMortgaged = false;
+    }
+
+    public void TransferTo(Guid? newOwnerId)
+    {
+        OwnerId = newOwnerId;
+        if (newOwnerId is null)
+            IsMortgaged = false;
+    }
+
     public override void OnLand(Player player, Game game)
     {
         if (OwnerId is null || OwnerId == player.UserId || IsMortgaged)
             return;
 
-        var rent = CalculateRent(game);
-        player.Pay(rent);
-        game.GetPlayer(OwnerId.Value).Receive(rent);
+        game.Charge(player, CalculateRent(game), OwnerId);
+    }
+
+    protected void EnsureOwner(Player player)
+    {
+        if (OwnerId != player.UserId)
+            throw new DomainException("Polje nije tvoje.");
     }
 }

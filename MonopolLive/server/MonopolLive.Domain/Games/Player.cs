@@ -53,6 +53,14 @@ public class Player
         JailTurns = 0;
     }
 
+        public void GoBankrupt()
+    {
+        Cash = 0;
+        JailCards = 0;
+        InJail = false;
+        IsBankrupt = true;
+    }
+
     public void StayInJail() => JailTurns++;
 
     public void LeaveJail()
