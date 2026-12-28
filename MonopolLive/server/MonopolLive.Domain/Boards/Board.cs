@@ -18,8 +18,9 @@ public class Board
     public int CountOwned<T>(Guid? ownerId) where T : OwnableSpace =>
         Spaces.OfType<T>().Count(s => s.OwnerId == ownerId);
 
+    public IReadOnlyList<PropertySpace> GetGroup(string colorGroup) =>
+        [.. Spaces.OfType<PropertySpace>().Where(s => s.ColorGroup == colorGroup)];
+
     public bool OwnsWholeGroup(Guid? ownerId, string colorGroup) =>
-        Spaces.OfType<PropertySpace>()
-              .Where(s => s.ColorGroup == colorGroup)
-              .All(s => s.OwnerId == ownerId);
+        GetGroup(colorGroup).All(s => s.OwnerId == ownerId);
 }

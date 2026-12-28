@@ -63,7 +63,7 @@ public class Game
         if (GetPlayer(command.PlayerId).IsBankrupt)
             throw new DomainException("Ispao si iz igre.");
  
-        // Predaja je dozvoljena i kad igrac nije na potezu.
+        
         if (command is SurrenderCommand)
         {
             if (Status != GameStatus.InProgress)
@@ -150,7 +150,7 @@ public class Game
         var space = Board.Spaces[player.Position];
         space.OnLand(player, this);
  
-        // Dug ili bankrot su vec odredili sledecu fazu.
+        
         if (PendingDebt is not null || player.IsBankrupt)
             return;
  
@@ -170,7 +170,7 @@ public class Game
         Raise("WentToJail");
     }
  
-    // Posle duplog broja igrac baca ponovo.
+    
     private void ContinueTurn() =>
         TurnState = DoublesCount > 0 ? new AwaitingRoll() : new TurnFinished();
  
@@ -199,7 +199,7 @@ public class Game
  
     internal void EndTurn()
     {
-        // Nije kupio polje, ali posle duplog broja ima jos jedno bacanje.
+        
         if (TurnState is AwaitingDecision && DoublesCount > 0)
         {
             TurnState = new AwaitingRoll();
@@ -237,9 +237,13 @@ public class Game
             return;
         }
  
-        var available = player.Cash + Board.Spaces.OfType<OwnableSpace>()
+        var mortgages = Board.Spaces.OfType<OwnableSpace>()
             .Where(s => s.OwnerId == player.UserId && !s.IsMortgaged)
             .Sum(s => s.MortgageValue);
+        var houses = Board.Spaces.OfType<PropertySpace>()
+            .Where(s => s.OwnerId == player.UserId)
+            .Sum(s => s.Houses * s.HouseSellPrice);
+        var available = player.Cash + mortgages + houses;
  
         if (available < amount)
         {
@@ -254,9 +258,33 @@ public class Game
  
     internal void Mortgage(int spaceIndex)
     {
-        GetOwnable(spaceIndex).Mortgage(CurrentPlayer);
-        Raise("PropertyMortgaged", new { spaceIndex, CurrentPlayer.Cash });
+        var space = GetOwnable(spaceIndex);
+        if (space is PropertySpace street && Board.GetGroup(street.ColorGroup).Any(s => s.Houses > 0))
+            throw new DomainException("Prvo prodaj kuće na ulicama ove boje.");
  
+        space.Mortgage(CurrentPlayer);
+        Raise("PropertyMortgaged", new { spaceIndex, CurrentPlayer.Cash });
+        TrySettleDebt();
+    }
+ 
+    internal void BuildHouse(int spaceIndex)
+    {
+        var street = GetStreet(spaceIndex);
+        street.Build(CurrentPlayer, Board);
+        Raise("HouseBuilt", new { spaceIndex, street.Houses, CurrentPlayer.Cash });
+    }
+ 
+    internal void SellHouse(int spaceIndex)
+    {
+        var street = GetStreet(spaceIndex);
+        street.SellHouse(CurrentPlayer, Board);
+        Raise("HouseSold", new { spaceIndex, street.Houses, CurrentPlayer.Cash });
+        TrySettleDebt();
+    }
+ 
+    
+    private void TrySettleDebt()
+    {
         if (PendingDebt is not { } debt || CurrentPlayer.Cash < debt.Amount)
             return;
  
@@ -279,6 +307,9 @@ public class Game
  
     private void GoBankrupt(Player player, Guid? creditorId)
     {
+        foreach (var street in Board.Spaces.OfType<PropertySpace>().Where(s => s.OwnerId == player.UserId))
+            player.Receive(street.RemoveAllHouses());
+ 
         var creditor = FindCreditor(creditorId);
         creditor?.Receive(player.Cash);
         foreach (var space in Board.Spaces.OfType<OwnableSpace>().Where(s => s.OwnerId == player.UserId))
@@ -304,13 +335,17 @@ public class Game
         }
     }
  
-    // Banka (null) i igrac koji je ispao ne primaju novac.
+    
     private Player? FindCreditor(Guid? id) =>
         _players.FirstOrDefault(p => p.UserId == id && !p.IsBankrupt);
  
     private OwnableSpace GetOwnable(int spaceIndex) =>
         Board.Spaces.ElementAtOrDefault(spaceIndex) as OwnableSpace
         ?? throw new DomainException("Ovo polje ne može da se kupi.");
+ 
+    private PropertySpace GetStreet(int spaceIndex) =>
+        Board.Spaces.ElementAtOrDefault(spaceIndex) as PropertySpace
+        ?? throw new DomainException("Na ovom polju ne može da se gradi.");
  
     private void Raise(string type, object? payload = null) =>
         _events.Add(new GameEvent(Id, ++Sequence, type, CurrentPlayer.UserId, payload));

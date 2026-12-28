@@ -4,5 +4,5 @@ namespace MonopolLive.Domain.States;
 
 public class PayingDebt : ITurnState
 {
-    public bool Allows(GameCommand command) => command is MortgageCommand;
+    public bool Allows(GameCommand command) => command is MortgageCommand or SellHouseCommand;
 }
