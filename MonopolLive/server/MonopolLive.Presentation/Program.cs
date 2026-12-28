@@ -1,8 +1,13 @@
+using Microsoft.EntityFrameworkCore;
+using MonopolLive.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddDbContext<MonopolDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Monopol")));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
