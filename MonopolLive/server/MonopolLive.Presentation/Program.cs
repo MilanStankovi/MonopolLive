@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MonopolLive.Application.Interfaces;
@@ -13,6 +14,7 @@ using MonopolLive.Infrastructure.Messaging;
 using MonopolLive.Infrastructure.Persistence;
 using MonopolLive.Infrastructure.Repositories;
 using MonopolLive.Presentation;
+using MonopolLive.Presentation.Hubs;
 using MonopolLive.Presentation.Security;
 using Scalar.AspNetCore;
  
@@ -41,6 +43,8 @@ builder.Services.AddSingleton<IEventBus>(services => services.GetRequiredService
 builder.Services.AddSingleton<SessionLockManager>();
 builder.Services.AddSingleton<ViewProjection>();
 builder.Services.AddScoped<GameService>();
+builder.Services.AddSingleton<ConnectionTracker>();
+builder.Services.AddSignalR(options => options.AddFilter<DomainExceptionFilter>());
  
 // Prijava
 builder.Services.AddSingleton<ITokenGenerator, JwtTokenGenerator>();
@@ -55,6 +59,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = false,
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
+        };
+        // WebSocket iz browsera ne može da pošalje zaglavlje, pa token stiže u adresi.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = context.Request.Query["access_token"];
+                return Task.CompletedTask;
+            }
         };
     });
  
@@ -76,6 +90,7 @@ app.UseAuthentication();
 app.UseAuthorization();
  
 app.MapControllers();
+app.MapHub<GameHub>("/hubs/game");
  
 app.Run();
  

@@ -10,6 +10,7 @@ namespace MonopolLive.Infrastructure.Messaging;
 public class EventBus(string uri, ILogger<EventBus> logger) : IEventBus, IAsyncDisposable
 {
     private const string Exchange = "game.events";
+    private const string ChatExchange = "chat";
  
     private IConnection? _connection;
  
@@ -21,6 +22,7 @@ public class EventBus(string uri, ILogger<EventBus> logger) : IEventBus, IAsyncD
  
         await using var channel = await _connection.CreateChannelAsync();
         await channel.ExchangeDeclareAsync(Exchange, ExchangeType.Topic, durable: true);
+        await channel.ExchangeDeclareAsync(ChatExchange, ExchangeType.Topic, durable: true);
     }
  
     public async Task PublishAsync(IReadOnlyList<GameEvent> events)
