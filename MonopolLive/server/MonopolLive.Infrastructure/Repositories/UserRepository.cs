@@ -27,4 +27,7 @@ public class UserRepository(MonopolDbContext context) : IUserRepository
         });
         await context.SaveChangesAsync();
     }
+
+    public Task<bool> ExistsAsync(string userName, string email) =>
+        context.Users.AnyAsync(u => u.UserName == userName || u.Email == email);
 }

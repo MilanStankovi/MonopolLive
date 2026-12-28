@@ -6,4 +6,6 @@ public interface IUserRepository
 {
     Task<User?> GetByNameAsync(string userName);
     Task AddAsync(User user);
+
+    Task<bool> ExistsAsync(string userName, string email);
 }

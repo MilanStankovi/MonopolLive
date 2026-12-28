@@ -31,7 +31,7 @@ public class GameRepository(MonopolDbContext context, GameMapper mapper) : IGame
         await context.SaveChangesAsync();
     }
 
-    // Partija mora prethodno biti učitana (GetAsync) ili dodata (AddAsync) u istom zahtevu.
+    
     public async Task SaveAsync(Game game, IReadOnlyList<GameEvent> events)
     {
         var entity = context.Games.Local.First(g => g.Id == game.Id);
