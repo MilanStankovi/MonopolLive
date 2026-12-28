@@ -20,6 +20,22 @@ public class Player
         Cash = startCash;
     }
 
+    private Player(Guid userId) => UserId = userId;
+
+    
+    public static Player Restore(Guid userId, int cash, int position, bool inJail,
+        int jailTurns, int jailCards, bool isBankrupt, bool isAway) =>
+        new(userId)
+        {
+            Cash = cash,
+            Position = position,
+            InJail = inJail,
+            JailTurns = jailTurns,
+            JailCards = jailCards,
+            IsBankrupt = isBankrupt,
+            IsAway = isAway
+        };
+
     public void Receive(int amount)
     {
         EnsureNotNegative(amount);
