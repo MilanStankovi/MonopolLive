@@ -23,6 +23,7 @@ public class Game
     public IReadOnlyList<CardDeck> Decks { get; }
     public int LastRoll { get; private set; }
     public Debt? PendingDebt { get; private set; }
+    public TradeOffer? ActiveTrade { get; private set; }
     public Guid? WinnerId { get; private set; }
     public int DoublesCount { get; private set; }
     public int CurrentPlayerIndex { get; private set; }
@@ -67,7 +68,7 @@ public class Game
             throw new DomainException("Ispao si iz igre.");
  
         
-        if (command is SurrenderCommand)
+        if (command.AllowedOutOfTurn)
         {
             if (Status != GameStatus.InProgress)
                 throw new DomainException("Partija nije u toku.");
@@ -242,6 +243,7 @@ public class Game
             break;
         }
  
+        ActiveTrade = null;
         DoublesCount = 0;
         TurnState = CurrentPlayer.InJail ? new InJailState() : new AwaitingRoll();
         Raise("TurnChanged");
@@ -319,6 +321,37 @@ public class Game
         Raise("PropertyUnmortgaged", new { spaceIndex, CurrentPlayer.Cash });
     }
  
+    internal void ProposeTrade(TradeOffer offer)
+    {
+        if (ActiveTrade is not null)
+            throw new DomainException("Već postoji ponuda koja čeka odgovor.");
+ 
+        offer.Validate(this);
+        ActiveTrade = offer;
+        Raise("TradeProposed", offer);
+    }
+ 
+    internal void RespondToTrade(Guid playerId, Guid tradeId, bool accept)
+    {
+        if (ActiveTrade is not { } offer || offer.Id != tradeId)
+            throw new DomainException("Ponuda više ne važi.");
+        if (offer.ToPlayer != playerId)
+            throw new DomainException("Ponuda nije upućena tebi.");
+ 
+        if (accept)
+        {
+            if (PendingDebt is not null)
+                throw new DomainException("Sačekaj da igrač plati dug.");
+ 
+            
+            offer.Validate(this);
+            offer.Apply(this);
+        }
+ 
+        ActiveTrade = null;
+        Raise(accept ? "TradeAccepted" : "TradeRejected", offer);
+    }
+ 
     internal void Surrender(Guid playerId)
     {
         var player = GetPlayer(playerId);
@@ -340,6 +373,8 @@ public class Game
  
         if (player == CurrentPlayer)
             PendingDebt = null;
+        if (ActiveTrade?.ToPlayer == player.UserId)
+            ActiveTrade = null;
  
         var active = _players.Where(p => !p.IsBankrupt).ToList();
         if (active.Count == 1)
@@ -359,7 +394,7 @@ public class Game
     private Player? FindCreditor(Guid? id) =>
         _players.FirstOrDefault(p => p.UserId == id && !p.IsBankrupt);
  
-    private OwnableSpace GetOwnable(int spaceIndex) =>
+    internal OwnableSpace GetOwnable(int spaceIndex) =>
         Board.Spaces.ElementAtOrDefault(spaceIndex) as OwnableSpace
         ?? throw new DomainException("Ovo polje ne može da se kupi.");
  
