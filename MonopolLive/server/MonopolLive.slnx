@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MonopolLive.Application/MonopolLive.Application.csproj" />
+  <Project Path="MonopolLive.Domain/MonopolLive.Domain.csproj" />
+  <Project Path="MonopolLive.Infrastructure/MonopolLive.Infrastructure.csproj" />
+  <Project Path="MonopolLive.Presentation/MonopolLive.Presentation.csproj" />
+</Solution>

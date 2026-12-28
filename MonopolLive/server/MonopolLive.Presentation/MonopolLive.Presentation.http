@@ -1,0 +1,6 @@
+@MonopolLive.Presentation_HostAddress = http://localhost:5172
+
+GET {{MonopolLive.Presentation_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

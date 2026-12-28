@@ -1,0 +1,62 @@
+namespace MonopolLive.Domain.Games;
+using MonopolLive.Domain.Boards;
+public class Player
+{
+    public Guid UserId { get; }
+    public int Cash { get; private set; }
+    public int Position { get; private set; }
+    public bool InJail { get; private set; }
+    public int JailTurns { get; private set; }
+    public int JailCards { get; private set; }
+    public bool IsBankrupt { get; private set; }
+    public bool IsAway { get; private set; }
+
+    public Player(Guid userId, int startCash)
+    {
+        if (startCash <= 0)
+            throw new DomainException("Početni novac mora biti veći od nule.");
+
+        UserId = userId;
+        Cash = startCash;
+    }
+
+    public void Receive(int amount)
+    {
+        EnsureNotNegative(amount);
+        Cash += amount;
+    }
+
+    public void Pay(int amount)
+    {
+        EnsureNotNegative(amount);
+        if (amount > Cash)
+            throw new DomainException("Igrač nema dovoljno novca.");
+        Cash -= amount;
+    }
+
+    // Vraća true ako je igrač prešao preko Starta.
+    public bool Move(int steps)
+    {
+        EnsureNotNegative(steps);
+        var target = Position + steps;
+        Position = target % Board.Size;
+        return target >= Board.Size;
+    }
+
+    public void SetAway(bool isAway) => IsAway = isAway;
+
+
+    public void GoToJail()
+    {
+        Position = Board.JailPosition;
+        InJail = true;
+        JailTurns = 0;
+    }
+
+    private static void EnsureNotNegative(int value)
+    {
+        if (value < 0)
+            throw new DomainException("Vrednost ne sme biti negativna.");
+    }
+
+}
