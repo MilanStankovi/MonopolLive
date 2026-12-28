@@ -8,4 +8,5 @@ public interface IUserRepository
     Task AddAsync(User user);
 
     Task<bool> ExistsAsync(string userName, string email);
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> ids);
 }

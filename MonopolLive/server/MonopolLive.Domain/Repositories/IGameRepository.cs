@@ -8,4 +8,5 @@ public interface IGameRepository
     Task<Game?> GetAsync(Guid id);
     Task AddAsync(Game game);
     Task SaveAsync(Game game, IReadOnlyList<GameEvent> events);
+    Task<IReadOnlyList<Game>> ListActiveAsync();
 }

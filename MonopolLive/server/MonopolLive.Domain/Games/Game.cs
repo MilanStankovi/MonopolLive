@@ -74,7 +74,7 @@ public class Game
         return game;
     }
  
-    public void AddPlayer(Guid userId)
+    public IReadOnlyList<GameEvent> AddPlayer(Guid userId)
     {
         if (Status != GameStatus.Lobby)
             throw new DomainException("Partija je već počela.");
@@ -84,27 +84,43 @@ public class Game
             throw new DomainException("Igrač je već u partiji.");
  
         _players.Add(new Player(userId, StartCash));
-        RemoveSpectator(userId);
+        _spectators.RemoveAll(s => s.UserId == userId);
+        return MembershipChanged("PlayerJoined", userId);
     }
  
     // Izlazak pre početka partije. Ako ode domaćin, to postaje sledeći igrač.
-    public void RemovePlayer(Guid userId)
+    public IReadOnlyList<GameEvent> RemovePlayer(Guid userId)
     {
         if (Status != GameStatus.Lobby)
             throw new DomainException("Partija je već počela.");
  
         _players.Remove(GetPlayer(userId));
+        return MembershipChanged("PlayerLeft", userId);
     }
  
-    public void AddSpectator(Guid userId)
+    public IReadOnlyList<GameEvent> AddSpectator(Guid userId)
     {
         if (_players.Any(p => p.UserId == userId) || _spectators.Any(s => s.UserId == userId))
             throw new DomainException("Korisnik je već u partiji.");
  
         _spectators.Add(new Spectator(userId));
+        return MembershipChanged("SpectatorJoined", userId);
     }
  
-    public void RemoveSpectator(Guid userId) => _spectators.RemoveAll(s => s.UserId == userId);
+    public IReadOnlyList<GameEvent> RemoveSpectator(Guid userId)
+    {
+        if (_spectators.RemoveAll(s => s.UserId == userId) == 0)
+            throw new DomainException("Korisnik nije posmatrač ove partije.");
+ 
+        return MembershipChanged("SpectatorLeft", userId);
+    }
+ 
+    // Ulazak i izlazak nisu potezi, ali i za njih ostali treba da saznaju.
+    private IReadOnlyList<GameEvent> MembershipChanged(string type, Guid userId)
+    {
+        Version++;
+        return [new GameEvent(Id, ++Sequence, type, userId, null)];
+    }
  
     public Player GetPlayer(Guid userId) =>
         _players.FirstOrDefault(p => p.UserId == userId)
@@ -184,7 +200,7 @@ public class Game
         }
  
         player.LeaveJail();
-        Raise("LeftJail", new { player.Cash });
+        Raise("LeftJail");
  
         if (!isDouble)
             Charge(player, Bail, null);
@@ -199,7 +215,7 @@ public class Game
         var player = CurrentPlayer;
         if (player.Move(LastRoll))
             player.Receive(StartBonus);
-        Raise("PlayerMoved", new { player.Position, player.Cash });
+        Raise("PlayerMoved", new { player.Position });
  
         Board.Spaces[player.Position].OnLand(player, this);
  
@@ -220,7 +236,6 @@ public class Game
         var card = Decks.First(d => d.DeckType == deckType).Draw();
         Raise("CardDrawn", new { deckType, card.Code, card.Text });
         card.Apply(player, this);
-        Raise("CardApplied", new { player.Cash, player.JailCards });
     }
  
     // Karta šalje igrača na određeno polje, pa važe i pravila tog polja.
@@ -228,7 +243,7 @@ public class Game
     {
         if (player.MoveTo(target))
             player.Receive(StartBonus);
-        Raise("PlayerMoved", new { player.Position, player.Cash });
+        Raise("PlayerMoved", new { player.Position });
  
         Board.Spaces[target].OnLand(player, this);
     }
@@ -250,21 +265,21 @@ public class Game
         CurrentPlayer.Pay(Bail);
         CurrentPlayer.LeaveJail();
         TurnState = new AwaitingRoll();
-        Raise("LeftJail", new { CurrentPlayer.Cash });
+        Raise("LeftJail");
     }
  
     internal void UseJailCard()
     {
         CurrentPlayer.UseJailCard();
         TurnState = new AwaitingRoll();
-        Raise("LeftJail", new { CurrentPlayer.Cash });
+        Raise("LeftJail");
     }
  
     internal void BuyCurrentSpace()
     {
         var space = (OwnableSpace)Board.Spaces[CurrentPlayer.Position];
         space.Buy(CurrentPlayer);
-        Raise("PropertyBought", new { space.Index, space.Price, CurrentPlayer.Cash });
+        Raise("PropertyBought", new { space.Index, space.Price });
         ContinueTurn();
     }
  
@@ -305,7 +320,7 @@ public class Game
         {
             player.Pay(amount);
             FindCreditor(creditorId)?.Receive(amount);
-            Raise("Paid", new { amount, creditorId, player.Cash });
+            Raise("Paid", new { amount, creditorId });
             return;
         }
  
@@ -335,7 +350,7 @@ public class Game
             throw new DomainException("Prvo prodaj kuće na ulicama ove boje.");
  
         space.Mortgage(CurrentPlayer);
-        Raise("PropertyMortgaged", new { spaceIndex, CurrentPlayer.Cash });
+        Raise("PropertyMortgaged", new { spaceIndex });
         TrySettleDebt();
     }
  
@@ -343,14 +358,14 @@ public class Game
     {
         var street = GetStreet(spaceIndex);
         street.Build(CurrentPlayer, Board);
-        Raise("HouseBuilt", new { spaceIndex, street.Houses, CurrentPlayer.Cash });
+        Raise("HouseBuilt", new { spaceIndex, street.Houses });
     }
  
     internal void SellHouse(int spaceIndex)
     {
         var street = GetStreet(spaceIndex);
         street.SellHouse(CurrentPlayer, Board);
-        Raise("HouseSold", new { spaceIndex, street.Houses, CurrentPlayer.Cash });
+        Raise("HouseSold", new { spaceIndex, street.Houses });
         TrySettleDebt();
     }
  
@@ -368,7 +383,7 @@ public class Game
     internal void Unmortgage(int spaceIndex)
     {
         GetOwnable(spaceIndex).Unmortgage(CurrentPlayer);
-        Raise("PropertyUnmortgaged", new { spaceIndex, CurrentPlayer.Cash });
+        Raise("PropertyUnmortgaged", new { spaceIndex });
     }
  
     internal void ProposeTrade(TradeOffer offer)
@@ -378,7 +393,7 @@ public class Game
  
         offer.Validate(this);
         ActiveTrade = offer;
-        Raise("TradeProposed", offer);
+        Raise("TradeProposed", new { offer.FromPlayer, offer.ToPlayer });
     }
  
     internal void RespondToTrade(Guid playerId, Guid tradeId, bool accept)
@@ -399,7 +414,7 @@ public class Game
         }
  
         ActiveTrade = null;
-        Raise(accept ? "TradeAccepted" : "TradeRejected", offer);
+        Raise(accept ? "TradeAccepted" : "TradeRejected", new { offer.FromPlayer, offer.ToPlayer });
     }
  
     internal void Leave(Guid playerId)
@@ -476,7 +491,6 @@ public class Game
         }
     }
  
-    // Banka (null) i igrač koji je ispao ne primaju novac.
     private Player? FindCreditor(Guid? id) =>
         _players.FirstOrDefault(p => p.UserId == id && !p.IsBankrupt);
  
