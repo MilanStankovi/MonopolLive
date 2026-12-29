@@ -12,6 +12,14 @@ export interface ChatMessage {
   text: string;
 }
 
+// Događaj koji server objavi na RabbitMQ. Sadržaj (payload) zavisi od vrste događaja.
+export interface GameEvent {
+  sequence: number;
+  type: string;
+  playerId: string;
+  payload: Record<string, any> | null;
+}
+
 // Čuva stanje otvorene partije. Poteze šalje serveru, a o promenama sluša RabbitMQ.
 @Injectable()
 export class GameStore implements OnDestroy {
@@ -25,6 +33,7 @@ export class GameStore implements OnDestroy {
   readonly game = computed(() => this.view()?.game);
   readonly error = signal('');
   readonly messages = signal<ChatMessage[]>([]);
+  readonly events = signal<GameEvent[]>([]);
   readonly chatConnected = signal(false);
 
   async open(gameId: string) {
@@ -66,7 +75,10 @@ export class GameStore implements OnDestroy {
       brokerURL: BROKER_URL,
       connectHeaders: { login: this.auth.user()!.id, passcode: this.auth.token()! },
       onConnect: () => {
-        this.broker!.subscribe(`/exchange/game.events/game.${this.gameId}`, () => this.refresh());
+        this.broker!.subscribe(`/exchange/game.events/game.${this.gameId}`, ({ body }) => {
+          this.events.update((events) => [...events, JSON.parse(body)]);
+          this.refresh();
+        });
         this.broker!.subscribe(`/exchange/chat/game.${this.gameId}`, ({ headers, body }) => {
           const userId = headers['user-id'];
           if (userId) this.messages.update((messages) => [...messages, { userId, text: body }]);
@@ -79,7 +91,7 @@ export class GameStore implements OnDestroy {
     this.broker.activate();
   }
 
-  // Događaj samo javlja da se nešto promenilo, a prikaz za svoju ulogu tražimo od servera.
+  // Događaj javlja šta se desilo, a novo stanje za svoju ulogu tražimo od servera.
   private async refresh() {
     const view = await this.games.get(this.gameId).catch(() => null);
     const current = this.game();

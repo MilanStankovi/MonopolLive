@@ -54,6 +54,7 @@
       @if (view.role === 'host' && view.spectators.length > 0) {
         <p>Posmatrači: {{ view.spectators.join(', ') }}</p>
       }
+      <app-log />
       <app-chat />
     </aside>
   </main>

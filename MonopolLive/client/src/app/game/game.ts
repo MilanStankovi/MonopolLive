@@ -4,13 +4,14 @@ import { Actions } from './actions/actions';
 import { Board } from './board/board';
 import { Chat } from './chat/chat';
 import { GameStore } from './game-store';
+import { Log } from './log/log';
 import { Properties } from './properties/properties';
 import { Statistics } from './statistics/statistics';
 import { Trade } from './trade/trade';
 
 @Component({
   selector: 'app-game',
-  imports: [RouterLink, Board, Actions, Chat, Properties, Trade, Statistics],
+  imports: [RouterLink, Board, Actions, Chat, Properties, Trade, Statistics, Log],
   providers: [GameStore],
   templateUrl: './game.html',
   styleUrl: './game.css',
