@@ -1,0 +1,57 @@
+@if (store.view(); as view) {
+  @if (view.game.status === 'Finished') {
+    <h2>Pobednik je {{ winnerName() }}!</h2>
+  } @else if (view.game.isPaused) {
+    <h2>Pauza</h2>
+    <p>Partija se nastavlja kad se igrači vrate.</p>
+  } @else {
+    <h2>{{ isMyTurn() ? 'Ti si na potezu' : 'Na potezu je ' + currentName() }}</h2>
+    @if (view.game.lastRoll > 0) {
+      <p>Poslednje bacanje: {{ view.game.lastRoll }}</p>
+    }
+
+    @if (view.role === 'player' && isMyTurn()) {
+      <div class="buttons">
+        @switch (view.game.turnPhase) {
+          @case ('AwaitingRoll') {
+            <button type="button" (click)="store.send('RollDice')">Baci kocke</button>
+          }
+          @case ('AwaitingDecision') {
+            <button
+              type="button"
+              [disabled]="view.myCash < (currentSpace()?.price ?? 0)"
+              (click)="store.send('BuyProperty')"
+            >
+              Kupi {{ currentSpace()?.name }} za {{ currentSpace()?.price }}
+            </button>
+            <button type="button" class="link" (click)="store.send('EndTurn')">Ne kupuj</button>
+          }
+          @case ('TurnFinished') {
+            <button type="button" (click)="store.send('EndTurn')">Završi potez</button>
+          }
+          @case ('InJailState') {
+            <button type="button" (click)="store.send('RollDice')">Baci kocke</button>
+            <button type="button" [disabled]="view.myCash < 50" (click)="store.send('PayBail')">
+              Plati kauciju 50
+            </button>
+            @if (view.myJailCards > 0) {
+              <button type="button" (click)="store.send('UseJailCard')">Iskoristi kartu</button>
+            }
+          }
+          @case ('PayingDebt') {
+            <p class="error">Duguješ {{ view.myDebt?.amount }}, a imaš {{ view.myCash }}. Prodaj kuće ili stavi hipoteku.</p>
+          }
+        }
+      </div>
+    }
+  }
+
+  @if (view.role === 'player') {
+    <p class="cash">Tvoj novac: {{ view.myCash }}</p>
+    @if (view.game.status === 'InProgress' && !isBankrupt()) {
+      <button type="button" class="link" (click)="surrender()">Predaj se</button>
+    }
+  } @else if (view.role === 'spectator') {
+    <p>Posmatraš partiju.</p>
+  }
+}

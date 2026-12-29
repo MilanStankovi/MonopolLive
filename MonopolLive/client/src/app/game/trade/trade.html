@@ -1,0 +1,73 @@
+@if (offer(); as trade) {
+  <section>
+    @if (trade.toPlayer === userId) {
+      <h3>{{ nameOf(trade.fromPlayer) }} ti nudi razmenu</h3>
+      <p>Dobijaš: {{ describe(trade.offeredCash, trade.offeredSpaces) }}</p>
+      <p>Daješ: {{ describe(trade.requestedCash, trade.requestedSpaces) }}</p>
+      <div class="buttons">
+        <button type="button" (click)="respond(true)">Prihvati</button>
+        <button type="button" class="link" (click)="respond(false)">Odbij</button>
+      </div>
+    } @else {
+      <p>Čeka se da {{ nameOf(trade.toPlayer) }} odgovori na tvoju ponudu.</p>
+    }
+  </section>
+} @else if (canPropose()) {
+  @if (isOpen()) {
+    <form #form="ngForm" (ngSubmit)="propose()">
+      <label>
+        Razmena sa igračem
+        <select name="toPlayer" [ngModel]="toPlayer()" (ngModelChange)="choosePartner($event)">
+          @for (player of partners(); track player.userId) {
+            <option [value]="player.userId">{{ player.userName }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="sides">
+        <fieldset>
+          <legend>Daješ</legend>
+          <label>
+            Novac
+            <input name="offeredCash" type="number" required min="0" [(ngModel)]="offeredCash" />
+          </label>
+          @for (space of tradableSpaces(userId); track space.index) {
+            <label class="space">
+              <input
+                type="checkbox"
+                [checked]="offeredSpaces().includes(space.index)"
+                (change)="toggle(offeredSpaces, space.index)"
+              />
+              {{ space.name }}
+            </label>
+          }
+        </fieldset>
+
+        <fieldset>
+          <legend>Tražiš</legend>
+          <label>
+            Novac
+            <input name="requestedCash" type="number" required min="0" [(ngModel)]="requestedCash" />
+          </label>
+          @for (space of tradableSpaces(toPlayer()); track space.index) {
+            <label class="space">
+              <input
+                type="checkbox"
+                [checked]="requestedSpaces().includes(space.index)"
+                (change)="toggle(requestedSpaces, space.index)"
+              />
+              {{ space.name }}
+            </label>
+          }
+        </fieldset>
+      </div>
+
+      <div class="buttons">
+        <button type="submit" [disabled]="form.invalid">Pošalji ponudu</button>
+        <button type="button" class="link" (click)="isOpen.set(false)">Odustani</button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" class="link" (click)="open()">Predloži razmenu</button>
+  }
+}

@@ -1,0 +1,25 @@
+table {
+  padding: 12px;
+  background: white;
+  border-radius: 8px;
+}
+
+caption {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+th,
+td {
+  padding: 8px 14px;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+td:last-child {
+  font-weight: 700;
+}

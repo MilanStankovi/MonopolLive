@@ -1,0 +1,23 @@
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+h2,
+p {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cash {
+  font-size: 20px;
+  font-weight: 600;
+}

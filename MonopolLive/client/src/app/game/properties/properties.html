@@ -1,0 +1,46 @@
+@if (mySpaces().length > 0) {
+  <h3>Tvoja polja</h3>
+  <ul>
+    @for (space of mySpaces(); track space.index) {
+      <li>
+        <span class="name">
+          {{ space.name }}
+          @if (space.houses === 5) {
+            <small>hotel</small>
+          } @else if (space.houses > 0) {
+            <small>kuće: {{ space.houses }}</small>
+          }
+        </span>
+
+        @if (space.isMortgaged) {
+          <button
+            type="button"
+            [disabled]="!canBuy() || myCash() < unmortgageCost(space)"
+            (click)="store.send('Unmortgage', space.index)"
+          >
+            Skini hipoteku (-{{ unmortgageCost(space) }})
+          </button>
+        }
+        @if (showBuild(space)) {
+          <button
+            type="button"
+            [disabled]="!canBuy() || myCash() < housePrice(space)"
+            (click)="store.send('BuildHouse', space.index)"
+          >
+            {{ space.houses === 4 ? 'Hotel' : 'Kuća' }} (-{{ housePrice(space) }})
+          </button>
+        }
+        @if (showSell(space)) {
+          <button type="button" [disabled]="!canSell()" (click)="store.send('SellHouse', space.index)">
+            Prodaj (+{{ housePrice(space) / 2 }})
+          </button>
+        }
+        @if (showMortgage(space)) {
+          <button type="button" [disabled]="!canSell()" (click)="store.send('Mortgage', space.index)">
+            Hipoteka (+{{ mortgageValue(space) }})
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}

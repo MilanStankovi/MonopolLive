@@ -1,0 +1,35 @@
+<div class="board">
+  @for (space of game().spaces; track space.index) {
+    <div
+      class="space"
+      [class.mortgaged]="space.isMortgaged"
+      [style.grid-row]="row(space)"
+      [style.grid-column]="column(space)"
+      [style.border-color]="playerColor(space.ownerId)"
+      [title]="space.name"
+    >
+      @if (groupColor(space); as color) {
+        <div class="group" [style.background]="color"></div>
+      }
+      <span class="name">{{ space.name }}</span>
+      @if (space.isMortgaged) {
+        <span>hipoteka</span>
+      } @else if (space.houses > 0) {
+        <span>{{ houses(space) }}</span>
+      } @else if (space.price && !space.ownerId) {
+        <span>{{ space.price }}</span>
+      }
+      <div class="tokens">
+        @for (player of playersOn(space); track player.userId) {
+          <span class="token" [style.background]="playerColor(player.userId)" [title]="player.userName">
+            {{ player.userName[0].toUpperCase() }}
+          </span>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="center">
+    <ng-content />
+  </div>
+</div>

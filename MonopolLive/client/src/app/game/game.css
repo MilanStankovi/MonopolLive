@@ -1,0 +1,68 @@
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: white;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--green);
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+a {
+  color: var(--green);
+}
+
+.error {
+  padding: 12px 24px;
+  text-align: center;
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.board {
+  flex: 0 1 960px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+aside {
+  flex: 0 0 300px;
+  min-width: 0;
+  align-self: start;
+  padding: 24px;
+  background: white;
+  border-radius: 12px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+li.current {
+  background: var(--background);
+  font-weight: 600;
+}

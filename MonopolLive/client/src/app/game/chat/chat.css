@@ -1,0 +1,25 @@
+h2 {
+  margin: 24px 0 12px;
+  font-size: 20px;
+}
+
+.messages {
+  height: 240px;
+  overflow-y: auto;
+}
+
+p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}

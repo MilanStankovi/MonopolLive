@@ -1,0 +1,60 @@
+<header>
+  <h1>Monopol Live</h1>
+  <a routerLink="/lobby">Nazad u lobi</a>
+</header>
+
+@if (store.error()) {
+  <p class="error" role="alert">{{ store.error() }}</p>
+}
+
+@if (store.view(); as view) {
+  <main>
+    <div class="board">
+      <app-board [game]="view.game">
+        @if (view.role === 'host') {
+          <button type="button" [disabled]="!view.canStart" (click)="store.send('StartGame')">
+            Pokreni partiju
+          </button>
+          @if (!view.canStart) {
+            <p>Čeka se bar još jedan igrač.</p>
+          }
+        } @else if (view.game.status === 'Lobby') {
+          <p>Čeka se da domaćin pokrene partiju.</p>
+        } @else {
+          <app-actions />
+          @if (view.role === 'player' && view.game.status === 'InProgress') {
+            <app-properties />
+            <app-trade />
+          }
+          @if (view.role === 'spectator') {
+            <app-statistics [game]="view.game" [statistics]="view.statistics" />
+          }
+        }
+      </app-board>
+    </div>
+
+    <aside>
+      <h2>Igrači ({{ view.game.players.length }} od {{ view.game.maxPlayers }})</h2>
+      <ul>
+        @for (player of view.game.players; track player.userId) {
+          <li [class.current]="player.userId === view.game.currentPlayerId">
+            <span>{{ player.userName }}</span>
+            @if (player.isBankrupt) {
+              <span>bankrot</span>
+            } @else if (player.isAway) {
+              <span>odsutan</span>
+            } @else if (player.userId === view.game.currentPlayerId) {
+              <span>na potezu</span>
+            } @else if (player.inJail) {
+              <span>u zatvoru</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (view.role === 'host' && view.spectators.length > 0) {
+        <p>Posmatrači: {{ view.spectators.join(', ') }}</p>
+      }
+      <app-chat />
+    </aside>
+  </main>
+}

@@ -1,2 +1,53 @@
-<h1>Zdravo, {{ auth.user()?.name }}!</h1>
-<button type="button" (click)="logout()">Odjavi se</button>
+<header>
+  <h1>Monopol Live</h1>
+  <span>{{ auth.user()?.name }}</span>
+  <button type="button" class="link" (click)="logout()">Odjavi se</button>
+</header>
+
+<main>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section>
+    <h2>Nova partija</h2>
+    <form #form="ngForm" (ngSubmit)="create()">
+      <label>
+        Broj igrača
+        <select name="maxPlayers" [(ngModel)]="maxPlayers">
+          @for (count of [2, 3, 4, 5, 6]; track count) {
+            <option [ngValue]="count">{{ count }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Početni novac
+        <input name="startCash" type="number" [(ngModel)]="startCash" required min="100" step="100" />
+      </label>
+      <button type="submit" [disabled]="form.invalid">Napravi partiju</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Partije</h2>
+    <ul>
+      @for (game of games(); track game.gameId) {
+        <li>
+          <div>
+            <strong>{{ game.hostName }}</strong>
+            <p>
+              Igrača: {{ game.playerCount }} od {{ game.maxPlayers }},
+              {{ game.status === 'Lobby' ? 'čeka početak' : 'u toku' }}
+            </p>
+          </div>
+          @if (game.status === 'Lobby') {
+            <button type="button" class="link" (click)="join(game.gameId, true)">Posmatraj</button>
+          }
+          <button type="button" (click)="join(game.gameId, false)">Uđi</button>
+        </li>
+      } @empty {
+        <li>Nema otvorenih partija. Napravi prvu.</li>
+      }
+    </ul>
+  </section>
+</main>

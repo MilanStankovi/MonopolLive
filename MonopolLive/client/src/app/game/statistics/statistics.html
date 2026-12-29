@@ -1,0 +1,23 @@
+<table>
+  <caption>Statistika</caption>
+  <thead>
+    <tr>
+      <th>Igrač</th>
+      <th>Novac</th>
+      <th>Vrednost polja</th>
+      <th>Kuće</th>
+      <th>Ukupno</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.userId) {
+      <tr>
+        <td>{{ row.userName }}</td>
+        <td>{{ row.cash }}</td>
+        <td>{{ row.propertyValue }}</td>
+        <td>{{ row.houses }}</td>
+        <td>{{ row.total }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

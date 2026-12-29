@@ -1,0 +1,39 @@
+:host {
+  width: 100%;
+  max-width: 520px;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+ul {
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: white;
+  font-size: 14px;
+}
+
+.name {
+  flex: 1;
+}
+
+small {
+  color: var(--green);
+  font-weight: 600;
+}
+
+button {
+  padding: 6px 10px;
+}

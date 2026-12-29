@@ -1,0 +1,23 @@
+<h2>Čet</h2>
+
+<div class="messages" #list>
+  @for (message of store.messages(); track $index) {
+    <p>
+      <strong>{{ nameOf(message.userId) }}:</strong> {{ message.text }}
+    </p>
+  } @empty {
+    <p>Još nema poruka.</p>
+  }
+</div>
+
+<form (ngSubmit)="send()">
+  <input
+    name="text"
+    aria-label="Poruka"
+    placeholder="Napiši poruku"
+    maxlength="200"
+    autocomplete="off"
+    [(ngModel)]="text"
+  />
+  <button [disabled]="!store.chatConnected()">Pošalji</button>
+</form>
